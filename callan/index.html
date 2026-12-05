@@ -338,6 +338,18 @@ textarea.scroll-box{min-height:0;height:96px;resize:none;overflow-y:auto}
 .tblock textarea{min-height:110px}
 .tblock textarea.scroll-box{min-height:0;height:96px}
 .add-text{justify-self:start}
+/* 프롬 내용 프리셋 */
+.pre-row{display:flex;gap:6px;align-items:center}
+.prebox{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pre-list{display:flex;flex-wrap:wrap;gap:6px}
+.pre-list:empty::before{content:"아직 저장한 프리셋이 없어요";font-size:12px;color:var(--muted)}
+.pre-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);overflow:hidden}
+.pre-chip button{border:none;background:none;font:inherit;font-size:12.5px;color:var(--text);cursor:pointer;padding:6px 4px 6px 12px}
+.pre-chip button[data-predel]{padding:6px 10px 6px 6px;color:var(--muted)}
+.pre-chip button[data-predel].armed{color:#d33;font-weight:700}
+.pre-save{display:flex;gap:6px}
+.pre-save input{flex:1;min-width:0}
+.pre-hint{font-size:11px;color:var(--muted)}
 .ex-label{font-size:11px;font-weight:700;color:var(--text);margin:8px 0 2px}
 .ex-label:first-child{margin-top:0}
 .copy-btn{flex:none;height:30px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#111;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
@@ -766,7 +778,13 @@ body.font-title-only :is(#pageTitle,.cap,.ptitle,.pills .pill,.gt,.ooc-head b){f
     <div class="two"><input id="pTitle" placeholder="제목" aria-label="제목"><input id="pHint" placeholder="부제목 (비우면 안 보임)" aria-label="부제목"></div>
     <input id="pNote" class="note-in" placeholder="안내글 · 박스 위에 작게 (비우면 없음)" aria-label="안내글">
     <div class="chk-row"><label class="chk"><input type="checkbox" id="pExpand">눌러서 전체 보기</label><label class="chk" id="pBtnImgWrap" hidden><input type="checkbox" id="pBtnImg">버튼마다 사진</label><label class="chk"><input type="checkbox" id="pHidden">비공개 <small>(로그인 시에만 보임)</small></label></div>
-    <div class="field">프롬프트 텍스트<div class="texts" id="pTexts"></div><button type="button" class="btn sm press add-text" data-addtext="pTexts">+ 텍스트 칸 추가</button></div>
+    <div class="field">프롬프트 텍스트<div class="texts" id="pTexts"></div>
+      <div class="pre-row"><button type="button" class="btn sm press add-text" data-addtext="pTexts">+ 텍스트 칸 추가</button><button type="button" class="btn sm ghost press" id="preToggle" aria-expanded="false">프리셋</button></div>
+      <div class="prebox" id="preBox" hidden>
+        <div class="pre-list" id="preList"></div>
+        <div class="pre-save"><input id="preName" placeholder="프리셋 이름" maxlength="20" aria-label="프리셋 이름"><button type="button" class="btn sm press" id="preSaveBtn">지금 칸 저장</button></div>
+        <small class="pre-hint">누르면 쓰고 있던 칸에 내용이 들어가요</small>
+      </div></div>
     <div class="acc" id="loAcc">
       <button type="button" class="acc-head press" id="loAccBtn"><span>박스 디자인 변경</span><span class="acc-cur" id="loCur"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="acc-body"><div><div class="lo-grid compact" id="pLayout"></div><div class="opt-rows">
@@ -1353,6 +1371,7 @@ async function migrateSecure(){
     const byId = new Map(all.map(d => [d.id, d]));
     const want = d => {
       if (d.id === "_settings") return { priv: false, lk: null };
+      if (d.id === "_presets") return { priv: true, lk: null };
       if (d.id.endsWith("_orig")) return { priv: true, lk: null };
       if (d.type === "img" && d.of) { const o = byId.get(d.of); return o ? want(o) : { priv: true, lk: null }; }
       if (d.id.endsWith("_img")) { const o = byId.get(d.id.slice(0, -4)); return o ? want(o) : { priv: true, lk: null }; }
@@ -1746,6 +1765,60 @@ function readTexts(id){
     .map(b => ({ label: b.querySelector(".tlabel").value.trim() || "복사", content: b.querySelector(".tbody").value }));
   return out.length ? out : [{ label: "복사", content: "" }];
 }
+// ---------- 프롬 내용 프리셋 (주인만 보임) ----------
+const PRESETS = () => doc(db, SITE.col, "_presets");
+let presets = null, lastTa = null;
+document.getElementById("pTexts").addEventListener("focusin", e => { if (e.target.classList.contains("tbody")) lastTa = e.target; });
+async function loadPresets(){
+  if (presets) return presets;
+  try { const sn = await getDoc(PRESETS()); presets = sn.exists() ? (sn.data().items || []) : []; } catch(_) { presets = []; }
+  return presets;
+}
+const savePresets = () => setDoc(PRESETS(), { type: "presets", priv: true, lk: null, items: presets });
+function paintPresets(){
+  $("#preList").innerHTML = (presets || []).map((p, i) => `<span class="pre-chip"><button type="button" data-pre="${i}">${esc(p.name)}</button><button type="button" data-predel="${i}" aria-label="${esc(p.name)} 지우기">×</button></span>`).join("");
+}
+function resetPresetUi(){ $("#preBox").hidden = true; $("#preToggle").setAttribute("aria-expanded", "false"); $("#preName").value = ""; lastTa = null; }
+$("#preToggle").addEventListener("click", async () => {
+  const open = $("#preBox").hidden;
+  $("#preBox").hidden = !open; $("#preToggle").setAttribute("aria-expanded", String(open));
+  if (open) { await loadPresets(); paintPresets(); }
+});
+function insertPreset(text){
+  const box = $("#pTexts");
+  let ta = lastTa && lastTa.isConnected ? lastTa : null;
+  if (!ta) { const empty = [...box.querySelectorAll(".tbody")].find(t => !t.value.trim()); ta = empty || null; }
+  if (!ta) { // 빈 칸이 없으면 새 칸을 만들어서 넣음
+    box.insertAdjacentHTML("beforeend", textBlockHtml({ label: "", content: "" }, false));
+    syncTextBtns(box); ta = box.lastElementChild.querySelector(".tbody");
+  }
+  const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+  ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
+  ta.dispatchEvent(new Event("input", { bubbles: true }));
+  const pos = a + text.length; try { ta.setSelectionRange(pos, pos); } catch(_) {}
+  lastTa = ta; toast("프리셋을 넣었어요");
+}
+$("#preList").addEventListener("click", async e => {
+  const use = e.target.closest("[data-pre]");
+  if (use) { const p = presets[+use.dataset.pre]; if (p) insertPreset(p.content); return; }
+  const del = e.target.closest("[data-predel]");
+  if (!del) return;
+  if (!del.classList.contains("armed")) { // 한 번 더 눌러야 지워짐
+    $("#preList").querySelectorAll(".armed").forEach(x => { x.classList.remove("armed"); x.textContent = "×"; });
+    del.classList.add("armed"); del.textContent = "지우기"; return;
+  }
+  presets.splice(+del.dataset.predel, 1); paintPresets();
+  try { await savePresets(); toast("프리셋을 지웠어요"); } catch(_) { toast("지우지 못했어요"); }
+});
+$("#preSaveBtn").addEventListener("click", async () => {
+  const ta = lastTa && lastTa.isConnected ? lastTa : $("#pTexts .tbody");
+  const content = ta ? ta.value : "";
+  if (!content.trim()) { toast("저장할 칸에 내용을 먼저 써주세요"); return; }
+  const name = $("#preName").value.trim() || content.trim().split("\n")[0].slice(0, 12);
+  await loadPresets(); presets.push({ name, content }); paintPresets(); $("#preName").value = "";
+  try { await savePresets(); toast("프리셋으로 저장했어요"); } catch(_) { presets.pop(); paintPresets(); toast("저장하지 못했어요"); }
+});
+
 document.addEventListener("click", e => {
   const add = e.target.closest("[data-addtext]");
   if (add) {
@@ -2512,6 +2585,7 @@ document.getElementById("pExpand").addEventListener("change", e => {
   else if (!e.target.checked && (v === DEFAULT_HINT || v === OLD_HINT)) h.value = "";
 });
 function openPrompt(id, preset){
+  resetPresetUi();
   editingPrompt = id;
   $("#pFolder").innerHTML = folderOptions(currentFolderId());
   $("#pFolderWrap").hidden = !id;
