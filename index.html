@@ -341,7 +341,8 @@ textarea.scroll-box{min-height:0;height:96px;resize:none;overflow-y:auto}
 .home-plist{margin-top:14px}
 /* 클립: 자주 쓰는 글 저장해두고 넣기 */
 .pre-row{display:flex;gap:6px;align-items:center}
-.clip-list{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+.clip-list{display:flex;flex-wrap:wrap;gap:6px;max-height:34vh;overflow:auto}
+.pre-chip.on{border-color:var(--text);background:var(--text)}.pre-chip.on button{color:var(--bg)}
 .clip-list:empty::before{content:"아직 클립이 없어요";font-size:12px;color:var(--muted)}
 .clip-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 6px 8px 12px;background:#fff;cursor:pointer;min-width:0}
 .clip-row.on{border-color:var(--text)}
@@ -356,7 +357,8 @@ textarea.scroll-box{min-height:0;height:96px;resize:none;overflow-y:auto}
 .pre-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);overflow:hidden}
 .pre-chip button{border:none;background:none;font:inherit;font-size:12.5px;color:var(--text);cursor:pointer;padding:6px 4px 6px 12px}
 .pre-chip button[data-predel]{padding:6px 10px 6px 6px;color:var(--muted)}
-.pre-chip button[data-predel].armed{color:#d33;font-weight:700}
+.pre-chip button[data-predel].armed,.pre-chip button[data-cdel].armed{color:#d33;font-weight:700}
+.pre-chip button[data-cdel]{padding:6px 10px 6px 6px;color:var(--muted)}
 .pre-save{display:flex;gap:6px}
 .pre-save input{flex:1;min-width:0}
 .pre-hint{font-size:11px;color:var(--muted)}
@@ -1841,7 +1843,7 @@ $("#preList").addEventListener("click", async e => {
 // 클립 창 (첫 화면 + 에서): 위엔 지금 클립 목록, 누르면 고치기
 let clipEdit = -1;
 function paintClips(){
-  $("#clipList").innerHTML = (presets || []).map((p, i) => `<div class="clip-row ${i === clipEdit ? "on" : ""}" data-ci="${i}"><div><b>${esc(p.name)}</b><span>${esc(p.content.replace(/\s+/g, " "))}</span></div><button type="button" data-cdel="${i}" aria-label="${esc(p.name)} 지우기">×</button></div>`).join("");
+  $("#clipList").innerHTML = (presets || []).map((p, i) => `<span class="pre-chip ${i === clipEdit ? "on" : ""}"><button type="button" data-ci="${i}">${esc(p.name)}</button><button type="button" data-cdel="${i}" aria-label="${esc(p.name)} 지우기">×</button></span>`).join("");
   $("#clipTitle").textContent = clipEdit >= 0 ? "클립 고치기" : "클립";
   $("#clipSave").textContent = clipEdit >= 0 ? "저장" : "추가";
   $("#clipNew").hidden = clipEdit < 0;
