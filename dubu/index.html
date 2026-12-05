@@ -338,8 +338,18 @@ textarea.scroll-box{min-height:0;height:96px;resize:none;overflow-y:auto}
 .tblock textarea{min-height:110px}
 .tblock textarea.scroll-box{min-height:0;height:96px}
 .add-text{justify-self:start}
+.home-plist{margin-top:14px}
 /* 클립: 자주 쓰는 글 저장해두고 넣기 */
 .pre-row{display:flex;gap:6px;align-items:center}
+.clip-list{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+.clip-list:empty::before{content:"아직 클립이 없어요";font-size:12px;color:var(--muted)}
+.clip-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 6px 8px 12px;background:#fff;cursor:pointer;min-width:0}
+.clip-row.on{border-color:var(--text)}
+.clip-row div{flex:1;min-width:0}
+.clip-row b{display:block;font-size:13px}
+.clip-row span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip-row button{flex:none;border:none;background:none;font:inherit;font-size:12px;color:var(--muted);padding:6px 8px;cursor:pointer}
+.clip-row button.armed{color:#d33;font-weight:700}
 .prebox{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .pre-list{display:flex;flex-wrap:wrap;gap:6px}
 .pre-list:empty::before{content:"아직 클립이 없어요 · 첫 화면 +에서 만들 수 있어요";font-size:12px;color:var(--muted)}
@@ -889,13 +899,15 @@ body.font-title-only :is(#pageTitle,.cap,.ptitle,.pills .pill,.gt,.ooc-head b){f
 
 <dialog id="clipDlg">
   <div class="dlg">
-    <h2>새 클립</h2>
+    <h2 id="clipTitle">클립</h2>
+    <div class="clip-list" id="clipList"></div>
     <label>이름<input id="clipName" placeholder="비우면 첫 줄이 이름이 돼요" maxlength="20"></label>
     <label>내용<textarea id="clipText" rows="6" placeholder="프롬 만들 때 한 번에 넣을 글"></textarea></label>
     <small style="font-size:11.5px;color:var(--muted)">프롬 수정 창의 '클립'을 누르면 꺼내 쓸 수 있어요. 나만 보여요.</small>
     <div class="row" style="justify-content:flex-end">
-      <button type="button" class="btn press" data-close="clipDlg">취소</button>
-      <button type="button" class="btn primary press" id="clipSave">저장</button>
+      <button type="button" class="btn ghost press" id="clipNew" hidden>새로 쓰기</button>
+      <button type="button" class="btn press" data-close="clipDlg">닫기</button>
+      <button type="button" class="btn primary press" id="clipSave">추가</button>
     </div>
   </div>
 </dialog>
@@ -1299,15 +1311,16 @@ function ensurePrompts(fid){
       setTimeout(dbgShow, 0);
     }
     entry.ready = true;
-    if (currentFolderId() === fid) { promptDocs = entry.docs; promptsReady = true; render(); }
-  }, () => { promptCache.delete(fid); if (lk) return relock(lk); if (currentFolderId() === fid) $("#status").textContent = "불러오기에 실패했어요"; });
+    if ((currentFolderId() || HOME_F) === fid) { promptDocs = entry.docs; promptsReady = true; render(); }
+  }, () => { promptCache.delete(fid); if (lk) return relock(lk); if ((currentFolderId() || HOME_F) === fid) $("#status").textContent = "불러오기에 실패했어요"; });
   return entry;
 }
+const HOME_F = "_home";
 function watchPrompts(){
   const fid = currentFolderId();
   promptsFor = fid;
-  if (!fid) { promptDocs = []; promptsReady = false; return; }
-  const e = ensurePrompts(fid);
+  const e = ensurePrompts(fid || HOME_F); // 첫 화면에 바로 둔 프롬박스는 "_home"
+  if (!e) { promptDocs = []; promptsReady = false; return; }
   promptDocs = e.docs; promptsReady = e.ready;
 }
 // ---- 보호 표시 계산 (주인 화면에서만 씀) ----
@@ -1441,11 +1454,12 @@ function renderInner(){
     const list = g ? groupFolders(g) : homeFolders();
     if (reorder) return renderReorder();
     if (!foldersReady) { $("#view").innerHTML = ""; return; }
-    if (!list.length) {
+    const homeP = g ? [] : prompts().filter(p => p.folderId === HOME_F && (admin || !p.hidden));
+    if (!list.length && !homeP.length) {
       $("#view").innerHTML = `<div class="empty">${g ? "이 그룹에 넣은 폴더가 없어요." : admin ? "‘새 폴더’를 눌러 첫 폴더를 만들어보세요." : "아직 폴더가 없어요."}</div>`;
       return;
     }
-    $("#view").innerHTML = folderListHtml(list);
+    $("#view").innerHTML = (list.length ? folderListHtml(list) : "") + (homeP.length ? `<div class="plist home-plist">${homeP.map(p => promptHtml(p, admin)).join("")}</div>` : "");
     return;
   }
 
@@ -1824,18 +1838,45 @@ $("#preList").addEventListener("click", async e => {
   presets.splice(+del.dataset.predel, 1); paintPresets();
   try { await savePresets(); toast("클립을 지웠어요"); } catch(_) { toast("지우지 못했어요"); }
 });
-// 새 클립 창 (첫 화면 + 에서)
-function openClip(){ $("#clipName").value = ""; $("#clipText").value = ""; $("#clipDlg").showModal(); setTimeout(() => $("#clipText").focus(), 50); }
+// 클립 창 (첫 화면 + 에서): 위엔 지금 클립 목록, 누르면 고치기
+let clipEdit = -1;
+function paintClips(){
+  $("#clipList").innerHTML = (presets || []).map((p, i) => `<div class="clip-row ${i === clipEdit ? "on" : ""}" data-ci="${i}"><div><b>${esc(p.name)}</b><span>${esc(p.content.replace(/\s+/g, " "))}</span></div><button type="button" data-cdel="${i}" aria-label="${esc(p.name)} 지우기">×</button></div>`).join("");
+  $("#clipTitle").textContent = clipEdit >= 0 ? "클립 고치기" : "클립";
+  $("#clipSave").textContent = clipEdit >= 0 ? "저장" : "추가";
+  $("#clipNew").hidden = clipEdit < 0;
+}
+function clipForm(i){
+  clipEdit = i; const p = presets && presets[i];
+  $("#clipName").value = p ? p.name : ""; $("#clipText").value = p ? p.content : "";
+  paintClips();
+}
+async function openClip(){ clipForm(-1); $("#clipDlg").showModal(); await loadPresets(); paintClips(); }
+$("#clipNew").addEventListener("click", () => { clipForm(-1); $("#clipText").focus(); });
+$("#clipList").addEventListener("click", async e => {
+  const del = e.target.closest("[data-cdel]");
+  if (del) {
+    if (!del.classList.contains("armed")) { $("#clipList").querySelectorAll(".armed").forEach(x => { x.classList.remove("armed"); x.textContent = "×"; }); del.classList.add("armed"); del.textContent = "지우기"; return; }
+    const i = +del.dataset.cdel; presets.splice(i, 1);
+    if (clipEdit === i) clipForm(-1); else { if (clipEdit > i) clipEdit--; paintClips(); }
+    try { await savePresets(); toast("클립을 지웠어요"); } catch(_) { toast("지우지 못했어요"); }
+    return;
+  }
+  const row = e.target.closest("[data-ci]"); if (row) clipForm(+row.dataset.ci);
+});
 $("#clipSave").addEventListener("click", async () => {
   const content = $("#clipText").value;
   if (!content.trim()) { toast("클립에 넣을 글을 써주세요"); return; }
   const name = $("#clipName").value.trim() || content.trim().split("\n")[0].slice(0, 12);
   const btn = $("#clipSave"); btn.disabled = true;
-  await loadPresets(); presets.push({ name, content });
-  try { await savePresets(); $("#clipDlg").close(); toast("클립을 저장했어요"); }
-  catch(_) { presets.pop(); toast("저장하지 못했어요"); }
+  await loadPresets();
+  const before = presets.slice();
+  if (clipEdit >= 0) presets[clipEdit] = { name, content }; else presets.push({ name, content });
+  try { await savePresets(); toast(clipEdit >= 0 ? "클립을 고쳤어요" : "클립을 추가했어요"); clipForm(-1); }
+  catch(_) { presets = before; paintClips(); toast("저장하지 못했어요"); }
   btn.disabled = false;
 });
+
 
 
 document.addEventListener("click", e => {
@@ -2518,7 +2559,6 @@ $("#menu").addEventListener("click", e => {
   if (k === "morder") startReorder("mixed");
   if (k === "tpl") { openPrompt(null, { layout: "stack" }); $("#loAcc").classList.add("open"); }
   if (k === "tplHome") {
-    if (!folderOptions(null).length) { toast("먼저 폴더를 만들어주세요"); return; }
     openPrompt(null, { layout: "stack" }, true); $("#loAcc").classList.add("open");
   }
   if (k === "clip") openClip();
@@ -2613,9 +2653,10 @@ function openPrompt(id, preset, fromHome){
   resetPresetUi();
   promptHome = !id && !!fromHome;
   $("#pHomeWrap").hidden = !promptHome;
-  if (promptHome) $("#pHomeFolder").innerHTML = folderOptions(null);
+  if (promptHome) $("#pHomeFolder").innerHTML = `<option value="${HOME_F}" selected>없음 (첫 화면에 보이기)</option>` + folderOptions(null);
   editingPrompt = id;
-  $("#pFolder").innerHTML = folderOptions(currentFolderId());
+  { const cur = (id && promptDocs.find(d => d.id === id)?.folderId) || currentFolderId() || HOME_F;
+    $("#pFolder").innerHTML = `<option value="${HOME_F}" ${cur === HOME_F ? "selected" : ""}>없음 (첫 화면)</option>` + folderOptions(cur); }
   $("#pFolderWrap").hidden = !id;
   const p = promptDocs.find(d => d.id === id) || preset || {};
   $("#promptDlgTitle").textContent = id ? "프롬프트 수정" : "새 프롬프트";
@@ -2721,8 +2762,9 @@ $("#promptForm").addEventListener("submit", e => {
       const data = { title: $("#pTitle").value.trim(), content: texts[0].content, texts, noExpand: !$("#pExpand").checked, hidden: $("#pHidden").checked, titleColor: colorVal.pColor || "", theme: curTheme, tallPos: curTallPos, tallBtn: curTallBtn, oocOpen: curOocOpen === "1", oocTone: curOocTone, oocAlpha: +$("#pOocAlpha").value, colMode: curColMode, colRatio: curColRatio, textAlign: curAlign, hint: $("#pHint").value.trim(), note: $("#pNote").value.trim(), layout: curLayout, gridRatio: curGridRatio, ...img, updated: serverTimestamp() };
       if (editingPrompt) {
         const nf = $("#pFolder").value;
-        if (nf && nf !== currentFolderId()) { data.folderId = nf; data.order = Date.now() / 1e3; }
-        if (secure) Object.assign(data, protOfPrompt(data, data.folderId || currentFolderId()));
+        const of = promptDocs.find(d => d.id === editingPrompt)?.folderId || currentFolderId() || HOME_F;
+        if (nf && nf !== of) { data.folderId = nf; data.order = Date.now() / 1e3; }
+        if (secure) Object.assign(data, protOfPrompt(data, data.folderId || of));
         await updateDoc(ref, data);
         if (data.folderId) toast("옮겼어요");
       }
@@ -2731,7 +2773,7 @@ $("#promptForm").addEventListener("submit", e => {
         const last = promptHome ? null : prompts().at(-1); // 새 프롬프트는 맨 아래에
         if (secure) Object.assign(data, protOfPrompt(data, fid));
         await setDoc(ref, { type: "prompt", folderId: fid, created: serverTimestamp(), order: promptHome ? Date.now() / 1e3 : nextOrder(last ? promptKey(last) + 1 : 0), ...data });
-        if (promptHome) toast(`'${folderDocs.find(d => d.id === fid)?.name || "폴더"}'에 넣었어요`);
+        if (promptHome && fid !== HOME_F) toast(`'${folderDocs.find(d => d.id === fid)?.name || "폴더"}'에 넣었어요`);
       }
       if (secure && data.imgSplit) updateDoc(IMGD(ref.id), { priv: data.priv, lk: data.lk }).catch(() => {});
       {
