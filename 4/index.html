@@ -723,6 +723,40 @@ body.font-title-only :is(#pageTitle,.cap,.ptitle,.pills .pill,.gt,.ooc-head b){f
 .inl-in{flex:1;min-width:0;height:32px!important;padding:0 10px!important;font-size:13px!important}
 #viewDlg .cpick{gap:6px}
 #vMark button.on{box-shadow:0 0 0 1.5px var(--text) inset}
+/* ---------- 블루스크린 테마 (윈98) : 각지게 모양 위에 색만 바꿈 ---------- */
+body.bsod{--bg:#0000aa;--text:#ffffff;--sub:#d6d6ff;--muted:#9fa3e0;--line:rgba(255,255,255,.4);--soft:#0a0ab8;--bsg:#aaaaaa;background:#0000aa;color:#fff}
+body.bsod :is(dialog,#menu,.toast){--bg:#fafafa;--text:#111111;--sub:#555555;--muted:#9a9a9a;--line:#ececec;--soft:#f5f5f5;color:#111}
+body.bsod #pageTitle{display:inline-block;background:var(--bsg);color:#0000aa!important;padding:0 8px;font-weight:700;line-height:1.35}
+body.bsod #pageTitle::after{content:"_";margin-left:3px;animation:bsodBlink 1.06s steps(1) infinite}
+@keyframes bsodBlink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){body.bsod #pageTitle::after{animation:none}}
+body.bsod .hbtn,body.bsod .title-chev,body.bsod header button{color:#fff}
+body.bsod .pill{border-color:rgba(255,255,255,.55)!important;color:#fff!important;background:transparent!important}
+body.bsod .pill.on{background:#fff!important;border-color:#fff!important;color:#0000aa!important}
+body.sq.bsod #view .folder,body.sq.bsod .th-basic .box,body.sq.bsod .th-text .box{border-color:#fff}
+body.sq.bsod .folder.no-img,body.sq.bsod .th-basic :is(.pbar,.ptext,.pside),body.sq.bsod .th-text :is(.pbar,.ptext,.pside),body.sq.bsod .th-basic .pooc{background:#0000aa;color:#fff}
+body.sq.bsod .folder.group,body.sq.bsod .list.cap-b>.folder.group .fpic{box-shadow:5px 5px 0 -1px #0000aa,5px 5px 0 0 #fff}
+body.sq.bsod .list.cap-b>.folder{border-color:#fff!important;background:#0000aa}
+body.sq.bsod .list.cap-b>.folder .fpic{border-bottom-color:#fff}
+body.sq.bsod .list.cap-b>.folder .cap{color:#fff!important}
+body.sq.bsod .list:not(.cap-b):not(.nobox)>.folder:not(.no-img) .cap{background:var(--bsg)!important;color:#0000aa!important}
+body.sq.bsod .list.nobox:not(.cap-b)>.folder .cap{color:#fff!important}
+body.sq.bsod:not(.home) #view>.list>.folder.no-img,body.sq.bsod:not(.home) #view>.list.cap-b>.folder.no-img{border-color:#fff!important;background:#0000aa}
+body.sq.bsod :is(.ptitle,.ptext,.pbar,.pside){color:#fff}
+body.sq.bsod .phint{color:var(--sub)}
+body.sq.bsod .copy-btn,body.sq.bsod .th-basic .copy-btn,body.sq.bsod .th-basic .ov-cap .copy-btn,body.sq.bsod .th-basic .pbar .copy-btn,body.sq.bsod .th-basic .tall-info .copy-btn,body.sq.bsod .th-basic .pcol-info .copy-btn,body.sq.bsod .th-basic .pcol-info .copy-btn~.copy-btn{background:var(--bsg)!important;border-color:var(--bsg)!important;color:#0000aa!important;font-weight:700}
+body.sq.bsod .copy-btn:active{background:#fff!important;border-color:#fff!important}
+body.sq.bsod .expand-inner{background:#0000aa;border-color:#fff;color:#fff}
+body.sq.bsod .ooc-text{border-top-color:#fff}
+body.sq.bsod .lockpage{background:#0000aa;border-color:#fff;color:#fff}
+body.sq.bsod .lp-head{border-bottom-color:#fff}
+body.sq.bsod .lock-ic-big{color:#fff}
+body.sq.bsod .lp-row input{border-bottom-color:#fff;color:#fff}
+body.sq.bsod .lp-row button{background:var(--bsg);border-color:var(--bsg);color:#0000aa}
+body.bsod .empty,body.bsod footer,body.bsod footer *{color:var(--sub)}
+body.bsod .hbtns button{color:#fff}
+body.bsod footer{flex-wrap:wrap}
+body.bsod footer::before{content:"* 계속하려면 아무 키나 누르십시오 _";display:block;width:100%;text-align:center;font-size:12px;color:#fff;margin-bottom:10px;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -883,7 +917,7 @@ body.font-title-only :is(#pageTitle,.cap,.ptitle,.pills .pill,.gt,.ooc-head b){f
     <div class="field inl"><span>글씨 색</span><div class="cpick" id="vColor"></div></div>
     <label class="chk" style="margin-left:68px"><input type="checkbox" id="vFollow">모든 박스에 적용</label>
     <div class="field inl"><span>글꼴</span><div class="seg" id="vFont"></div></div>
-    <div class="field inl"><span>모양</span><div class="seg" id="vShape"><button type="button" data-v="round">둥글게</button><button type="button" data-v="square">각지게</button></div></div>
+    <div class="field inl"><span>모양</span><div class="seg" id="vShape"><button type="button" data-v="round">둥글게</button><button type="button" data-v="square">각지게</button><button type="button" data-v="bsod">블루스크린</button></div></div>
     <details class="vacc"><summary class="vsec">그룹</summary><div class="vacc-in">
     <div class="field inl"><span>버튼</span><div class="seg" id="vGIcon"><button type="button" data-v="chev" aria-label="chev"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" data-v="tri" aria-label="tri"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M7 10h10l-5 6z" fill="currentColor" stroke="none"/></svg></button><button type="button" data-v="dots" aria-label="dots"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><circle cx="6" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button><button type="button" data-v="star" aria-label="star"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z"/></svg></button><button type="button" data-v="heart" aria-label="heart"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button type="button" data-v="hanger" aria-label="hanger"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 7a2 2 0 1 1 2-2c0 1.2-2 1.6-2 3v1l8 5.5a1.5 1.5 0 0 1-.9 2.5H4.9a1.5 1.5 0 0 1-.9-2.5L12 9"/></svg></button><button type="button" data-v="txt" id="vTxtBtn">ALL</button></div></div>
     <div class="field inl" id="vAllWrap"><span>글자</span><input id="vAll" placeholder="ALL" maxlength="12" class="inl-in"></div>
@@ -972,8 +1006,10 @@ const firebaseConfig = {
 const SITES = {
   "":        { col: "prompts",         admins: ["j03243619@gmail.com"] },
   "callan":  { col: "prompts_jaeseok", admins: ["jaeseokbabo@gmail.com"] },
-  "4":       { col: "prompts_4",       admins: ["lilywi3h@gmail.com"] },
   "dubu":    { col: "prompts_dubu",    admins: ["zoozitwater@gmail.com"] },
+  "jiksal":  { col: "prompts_jiksal",  admins: ["unhun5546@gmail.com"] },
+  "gina":    { col: "prompts_gina",    admins: ["gisellesequence@gmail.com"] },
+  "4":       { col: "prompts_4",       admins: ["lilywi3h@gmail.com"] },
 };
 // 주소 중 SITES에 있는 이름을 찾아서 고름 (저장소 주소가 바뀌어도 동작)
 const SITE = SITES[location.pathname.split("/").filter(Boolean).find(k => k in SITES && k)] || SITES[""];
@@ -1170,7 +1206,9 @@ function applyView(){
   const r = RATIO_PX[viewCfg.folderRatio] ? viewCfg.folderRatio : "4/1";
   document.documentElement.style.setProperty("--fr", r);
   $("#pageTitle").style.color = viewCfg.textColor || "";
-  document.body.classList.toggle("sq", viewCfg.shape === "square");
+  document.body.classList.toggle("sq", viewCfg.shape === "square" || viewCfg.shape === "bsod");
+  document.body.classList.toggle("bsod", viewCfg.shape === "bsod");
+  if (viewCfg.shape === "bsod" && fontKey() === "pretendard") { loadFont("galmuri"); document.documentElement.style.setProperty("--font", `"${FONTS.galmuri.fam}"`); } // 블루스크린은 기본 글꼴 대신 도트 글씨
   // 그룹 펼치기 아이콘 · 그룹 탭 모양
   const GICON = {"chev": "<path d=\"M6 9l6 6 6-6\"/>", "tri": "<path d=\"M7 10h10l-5 6z\" fill=\"currentColor\" stroke=\"none\"/>", "dots": "<circle cx=\"6\" cy=\"12\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18\" cy=\"12\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/>", "star": "<path d=\"M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z\"/>", "heart": "<path d=\"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z\"/>", "hanger": "<path d=\"M12 7a2 2 0 1 1 2-2c0 1.2-2 1.6-2 3v1l8 5.5a1.5 1.5 0 0 1-.9 2.5H4.9a1.5 1.5 0 0 1-.9-2.5L12 9\"/>"};
   window.__GICON = GICON;
@@ -2895,7 +2933,7 @@ const VSEG = { vFont: "font", vShape: "shape", vRatio: "folderRatio", vCols: "fo
 let vs = {};
 const paintView = () => { Object.entries(VSEG).forEach(([id, k]) =>
   $("#" + id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === String(vs[k]))));
-  $("#vBoxRow").hidden = !(vs.shape === "square" && vs.homeCap === "in");
+  $("#vBoxRow").hidden = !((vs.shape === "square" || vs.shape === "bsod") && vs.homeCap === "in");
   $("#vMarkRow").hidden = vs.tabStyle !== "mark";
   $("#vAllWrap").hidden = vs.grpIcon !== "txt";
   $("#vTxtBtn").textContent = $("#vAll").value.trim() || "ALL"; };
